@@ -1,0 +1,21 @@
+# Archivos de compilación y build
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Keystores (¡NUNCA subir llaves privadas!)
+*.jks
+*.keystore
+
+# Archivos de entorno y logs
+*.log
+.env
+*.txt

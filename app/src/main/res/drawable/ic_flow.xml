@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono del botón personalizado "Dame Flow" en los controles de Android Auto -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,18h2V6H7v12zM3,14h2v-4H3v4zM11,22h2V2h-2v20zM15,14h2v-4h-2v4zM19,10v4h2v-4h-2z" />
+</vector>

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Fluxo — Prototipo</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --bg-base: #0B1020;
+    --bg-surface: #141A2E;
+    --bg-elevated: #1C2340;
+    --text-primary: #F5F5F7;
+    --text-secondary: #8A92A8;
+    --accent: #7C5CFF;
+    --accent-glow: rgba(124, 92, 255, 0.4);
+    --dynamic-color-1: #7C5CFF;
+    --dynamic-color-2: #FF5C8A;
+  }
+  
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background 1.2s ease;
+  }
+  
+  .proto-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(11, 16, 32, 0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding: 12px 24px;
+    display: flex;
+    gap: 8px;
+    z-index: 1000;
+    align-items: center;
+  }
+  
+  .proto-nav .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 20px;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+  
+  .proto-nav button {
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .proto-nav button:hover {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+  
+  .proto-nav button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  
+  .screen {
+    display: none;
+    padding: 80px 24px 40px;
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    animation: fadeIn 0.4s ease;
+  }
+  
+  .screen.active { display: block; }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .welcome {
+    text-align: center;
+    padding-top: 60px;
+  }
+  
+  .welcome-logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 24px;
+  }
+  
+  .welcome h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+  }
+  
+  .welcome p {
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 40px;
+  }
+  
+  .seed-card {
+    background: var(--bg-surface);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .seed-card:hover {
+    background: var(--bg-elevated);
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  
+  .seed-card .label {
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  
+  .seed-card h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  
+  .seed-card p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 0;
+  }
+  
+  .player {
+    position: relative;
+    padding-top: 40px;
+  }
+  
+  .player-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 50% 30%, var(--dynamic-color-1), transparent 60%),
+                radial-gradient(circle at 80% 80%, var(--dynamic-color-2), transparent 50%);
+    opacity: 0.18;
+    filter: blur(80px);
+    transition: all 1.5s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  .player > * { position: relative; z-index: 1; }
+  
+  .album-art {
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 32px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--dynamic-color-1), var(--dynamic-color-2));
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 80px var(--accent-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 1s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .album-art::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), transparent 50%);
+  }
+  
+  .album-art .vinyl {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.4);
+    border: 2px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .album-art .vinyl::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+  }
+  
+  .track-info {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  
+  .track-info h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  
+  .track-info .artist {
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  
+  .progress { margin-bottom: 24px; }
+  
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  
+  .progress-fill {
+    height: 100%;
+    background: var(--text-primary);
+    width: 35%;
+    border-radius: 2px;
+    transition: width 0.3s linear;
+  }
+  
+  .progress-time {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  
+  .ctrl-btn {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+    padding: 12px;
+    border-radius: 50%;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .ctrl-btn:hover { background: rgba(255,255,255,0.05); }
+  
+  .ctrl-btn.play {
+    width: 64px;
+    height: 64px;
+    background: var(--text-primary);
+    color: var(--bg-base);
+  }
+  
+  .ctrl-btn.play:hover {
+    transform: scale(1.05);
+    background: white;
+  }
+  
+  .secondary-actions {
+    display: flex;
+    justify-content: space-around;
+    padding: 16px;
+    background: var(--bg-surface);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  
+  .sec-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.2s;
+  }
+  
+  .sec-btn:hover { color: var(--text-primary); }
+  
+  .eq-screen h2 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  
+  .eq-screen .subtitle {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+  
+  .eq-presets {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+  }
+  
+  .eq-presets::-webkit-scrollbar { display: none; }
+  
+  .preset {
+    background: var(--bg-surface);
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 10px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  
+  .preset.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  
+  .eq-bands {
+    background: var(--bg-surface);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 20px;
+    padding: 24px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 280px;
+  }
+  
+  .band {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+  
+  .band-slider {
+    width: 4px;
+    height: 180px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+  }
+  
+  .band-fill {
+    position: absolute;
+    bottom: 50%;
+    left: 0;
+    right: 0;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+  
+  .band-fill.negative {
+    bottom: auto;
+    top: 50%;
+    background: var(--dynamic-color-2);
+  }
+  
+  .band-knob {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, 50%);
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    cursor: grab;
+  }
+  
+  .band-label {
+    font-size: 10px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .band-value {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  
+  .aa-screen {
+    background: #000;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px;
+    border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  
+  .aa-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 32px;
+  }
+  
+  .aa-top .time {
+    font-size: 14px;
+    color: rgba(255,255,255,0.6);
+  }
+  
+  .aa-now-playing {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 40px;
+  }
+  
+  .aa-art {
+    width: 140px;
+    height: 140px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--dynamic-color-1), var(--dynamic-color-2));
+    flex-shrink: 0;
+  }
+  
+  .aa-info h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  
+  .aa-info .artist {
+    font-size: 18px;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 16px;
+  }
+  
+  .aa-controls {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  
+  .aa-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  
+  .aa-btn:hover { background: rgba(255,255,255,0.2); }
+  
+  .aa-btn.play {
+    width: 72px;
+    height: 72px;
+    background: white;
+    color: black;
+  }
+  
+  .aa-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  
+  .aa-action {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    color: white;
+  }
+  
+  .aa-action:hover {
+    background: rgba(255,255,255,0.1);
+    transform: translateY(-2px);
+  }
+  
+  .aa-action .icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+  
+  .aa-action .title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  
+  .aa-action .desc {
+    font-size: 11px;
+    color: rgba(255,255,255,0.5);
+  }
+</style>
+</head>
+<body>
+
+<nav class="proto-nav">
+  <div class="logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <path d="M4 12 C4 8, 8 8, 12 12 C16 16, 20 16, 20 12" stroke="url(#grad1)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M4 12 C4 16, 8 16, 12 12 C16 8, 20 8, 20 12" stroke="url(#grad2)" stroke-width="2.5" stroke-linecap="round"/>
+      <defs>
+        <linearGradient id="grad1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#7C5CFF"/>
+          <stop offset="100%" stop-color="#FF5C8A"/>
+        </linearGradient>
+        <linearGradient id="grad2" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FF5C8A"/>
+          <stop offset="100%" stop-color="#7C5CFF"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    Fluxo
+  </div>
+  <button class="active" onclick="showScreen('welcome', this)">1. Rompehielos</button>
+  <button onclick="showScreen('player', this)">2. Reproductor</button>
+  <button onclick="showScreen('eq', this)">3. Ecualizador</button>
+  <button onclick="showScreen('aa', this)">4. Android Auto</button>
+</nav>
+
+<div id="welcome" class="screen active">
+  <div class="welcome">
+    <svg class="welcome-logo" width="80" height="80" viewBox="0 0 24 24" fill="none">
+      <path d="M4 12 C4 8, 8 8, 12 12 C16 16, 20 16, 20 12" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M4 12 C4 16, 8 16, 12 12 C16 8, 20 8, 20 12" stroke="url(#grad2)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <h1>Bienvenido a Fluxo</h1>
+    <p>Encontramos <strong style="color:var(--text-primary)">847 canciones</strong> en tu dispositivo. ¿Cómo quieres empezar?</p>
+  </div>
+  
+  <div class="seed-card" onclick="showScreen('player', document.querySelectorAll('.proto-nav button')[1])">
+    <div class="label">Opción A</div>
+    <h3>Explorar tu colección</h3>
+    <p>Los álbumes más completos y géneros predominantes de tu biblioteca</p>
+  </div>
+  
+  <div class="seed-card" onclick="showScreen('player', document.querySelectorAll('.proto-nav button')[1])">
+    <div class="label">Opción B — La Semilla</div>
+    <h3>Toca una canción que te guste</h3>
+    <p>Fluxo generará una cola basada en esa canción usando solo tu música local</p>
+  </div>
+  
+  <div class="seed-card" onclick="showScreen('player', document.querySelectorAll('.proto-nav button')[1])">
+    <div class="label">Opción C</div>
+    <h3>Sorpréndeme</h3>
+    <p>Aleatorio ponderado: priorizando álbumes completos y canciones mejor calificadas</p>
+  </div>
+</div>
+
+<div id="player" class="screen">
+  <div class="player-bg"></div>
+  <div class="player">
+    <div class="album-art">
+      <div class="vinyl"></div>
+    </div>
+    
+    <div class="track-info">
+      <h2 id="track-title">Nocturno Urbano</h2>
+      <div class="artist" id="track-artist">Los Ecos del Barrio</div>
+    </div>
+    
+    <div class="progress">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-time">
+        <span id="time-current">1:24</span>
+        <span id="time-total">3:47</span>
+      </div>
+    </div>
+    
+    <div class="controls">
+      <button class="ctrl-btn" title="Aleatorio">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+      </button>
+      <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="ctrl-btn play" onclick="togglePlay()" id="play-btn" title="Play/Pausa">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" id="play-icon"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="ctrl-btn" onclick="nextTrack()" title="Siguiente">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button class="ctrl-btn" title="Repetir">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+      </button>
+    </div>
+    
+    <div class="secondary-actions">
+      <button class="sec-btn" onclick="showScreen('eq', document.querySelectorAll('.proto-nav button')[2])">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h2V5h-2V3h-2v2h-2v2h2v2z"/></svg>
+        EQ
+      </button>
+      <button class="sec-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        Favorito
+      </button>
+      <button class="sec-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+        Cola
+      </button>
+      <button class="sec-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+        Skin
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="eq" class="screen eq-screen">
+  <h2>Ecualizador</h2>
+  <p class="subtitle">5 bandas · Ajuste fino por canción disponible</p>
+  
+  <div class="eq-presets">
+    <button class="preset">Plano</button>
+    <button class="preset active">Vocal</button>
+    <button class="preset">Bass Boost</button>
+    <button class="preset">Acústico</button>
+    <button class="preset">Electrónica</button>
+    <button class="preset">Rock</button>
+    <button class="preset">Jazz</button>
+    <button class="preset">Clásica</button>
+  </div>
+  
+  <div class="eq-bands" id="eq-bands"></div>
+</div>
+
+<div id="aa" class="screen">
+  <div class="aa-screen">
+    <div class="aa-top">
+      <div class="time">Jueves, 17 Dic · 10:42</div>
+      <div class="time">📶 🔋</div>
+    </div>
+    
+    <div class="aa-now-playing">
+      <div class="aa-art"></div>
+      <div class="aa-info">
+        <h2 id="aa-title">Nocturno Urbano</h2>
+        <div class="artist" id="aa-artist">Los Ecos del Barrio</div>
+        <div class="aa-controls">
+          <button class="aa-btn" onclick="prevTrack()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="aa-btn play" onclick="togglePlay()">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" id="aa-play-icon"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="aa-btn" onclick="nextTrack()">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="aa-quick-actions">
+      <button class="aa-action" onclick="showScreen('player', document.querySelectorAll('.proto-nav button')[1])">
+        <div class="icon">🎵</div>
+        <div class="title">Mi música</div>
+        <div class="desc">847 canciones</div>
+      </button>
+      <button class="aa-action">
+        <div class="icon">✨</div>
+        <div class="title">Flujo del día</div>
+        <div class="desc">Generado para ti</div>
+      </button>
+      <button class="aa-action">
+        <div class="icon">🎤</div>
+        <div class="title">Voz</div>
+        <div class="desc">Pon algo parecido a...</div>
+      </button>
+      <button class="aa-action">
+        <div class="icon">❤️</div>
+        <div class="title">Favoritos</div>
+        <div class="desc">142 canciones</div>
+      </button>
+      <button class="aa-action">
+        <div class="icon">🕐</div>
+        <div class="title">Recientes</div>
+        <div class="desc">Últimas reproducidas</div>
+      </button>
+      <button class="aa-action" onclick="showScreen('eq', document.querySelectorAll('.proto-nav button')[2])">
+        <div class="icon">🎚️</div>
+        <div class="title">Ecualizador</div>
+        <div class="desc">Vocal activo</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tracks = [
+    { title: "Nocturno Urbano", artist: "Los Ecos del Barrio", duration: "3:47", color1: "#7C5CFF", color2: "#FF5C8A" },
+    { title: "Amanecer en la Costa", artist: "Mar Abierto", duration: "4:12", color1: "#FF8A5C", color2: "#FFD95C" },
+    { title: "Selva Eléctrica", artist: "Tropicana Digital", duration: "3:28", color1: "#5CFFA8", color2: "#5CC8FF" },
+    { title: "Memorias de Ayer", artist: "El Cuarteto Nómada", duration: "5:03", color1: "#FF5CA8", color2: "#5C5CFF" },
+    { title: "Ritmo de Concreto", artist: "Metro Sound", duration: "3:55", color1: "#FFC85C", color2: "#FF5C5C" }
+  ];
+  
+  let currentTrack = 0;
+  let isPlaying = false;
+  let progressInterval;
+  
+  function showScreen(id, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.proto-nav button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+  
+  function updateTrackUI() {
+    const t = tracks[currentTrack];
+    document.getElementById('track-title').textContent = t.title;
+    document.getElementById('track-artist').textContent = t.artist;
+    document.getElementById('time-total').textContent = t.duration;
+    document.getElementById('aa-title').textContent = t.title;
+    document.getElementById('aa-artist').textContent = t.artist;
+    
+    document.documentElement.style.setProperty('--dynamic-color-1', t.color1);
+    document.documentElement.style.setProperty('--dynamic-color-2', t.color2);
+  }
+  
+  function nextTrack() {
+    currentTrack = (currentTrack + 1) % tracks.length;
+    updateTrackUI();
+    resetProgress();
+  }
+  
+  function prevTrack() {
+    currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
+    updateTrackUI();
+    resetProgress();
+  }
+  
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    const playPath = isPlaying ? "M6 19h4V5H6v14zm8-14v14h4V5h-4z" : "M8 5v14l11-7z";
+    document.getElementById('play-icon').innerHTML = `<path d="${playPath}"/>`;
+    document.getElementById('aa-play-icon').innerHTML = `<path d="${playPath}"/>`;
+    
+    if (isPlaying) {
+      progressInterval = setInterval(() => {
+        const fill = document.getElementById('progress-fill');
+        let w = parseFloat(fill.style.width) || 35;
+        w += 0.3;
+        if (w >= 100) { w = 0; nextTrack(); }
+        fill.style.width = w + '%';
+      }, 300);
+    } else {
+      clearInterval(progressInterval);
+    }
+  }
+  
+  function resetProgress() {
+    document.getElementById('progress-fill').style.width = '0%';
+    document.getElementById('time-current').textContent = '0:00';
+  }
+  
+  const bands = ['60Hz', '250Hz', '1kHz', '4kHz', '12kHz'];
+  const bandValues = [4, 6, 2, -2, 3];
+  
+  function renderEQ() {
+    const container = document.getElementById('eq-bands');
+    container.innerHTML = '';
+    bands.forEach((label, i) => {
+      const val = bandValues[i];
+      const height = Math.abs(val) * 8;
+      const isNeg = val < 0;
+      const knobPos = 50 - (val * 4);
+      
+      const band = document.createElement('div');
+      band.className = 'band';
+      band.innerHTML = `
+        <div class="band-value">${val > 0 ? '+' : ''}${val}dB</div>
+        <div class="band-slider">
+          <div class="band-fill ${isNeg ? 'negative' : ''}" style="height:${height}px"></div>
+          <div class="band-knob" style="top:${knobPos}%"></div>
+        </div>
+        <div class="band-label">${label}</div>
+      `;
+      container.appendChild(band);
+    });
+  }
+  
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      
+      const presets = {
+        'Plano': [0,0,0,0,0],
+        'Vocal': [-2, 2, 6, 4, 0],
+        'Bass Boost': [8, 5, 0, -1, -2],
+        'Acústico': [3, 1, 2, 3, 4],
+        'Electrónica': [6, 4, 0, 2, 5],
+        'Rock': [5, 2, -1, 3, 5],
+        'Jazz': [3, 2, 1, 2, 3],
+        'Clásica': [4, 3, 0, 2, 4]
+      };
+      
+      const vals = presets[btn.textContent] || [0,0,0,0,0];
+      vals.forEach((v, i) => bandValues[i] = v);
+      renderEQ();
+    });
+  });
+  
+  updateTrackUI();
+  renderEQ();
+</script>
+
+</body>
+</html>

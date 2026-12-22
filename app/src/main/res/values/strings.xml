@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Fluxo</string>
+    <string name="playback_channel_name">Reproducción</string>
+    <string name="playback_channel_description">Controles de la música que está sonando</string>
+</resources>
