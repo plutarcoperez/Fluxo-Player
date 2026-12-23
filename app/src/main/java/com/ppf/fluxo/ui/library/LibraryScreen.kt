@@ -693,27 +693,29 @@ private fun ScanProgressContent(
     }
 
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp, vertical = 16.dp), // Reducido de 24.dp a 16.dp
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            // Texto con el contador de canciones procesadas y el total
+            // Texto de escaneo - SIEMPRE en 1 línea
             Text(
-                text = "Escaneando ${scanProgress.formatWithDots()} de " +
-                    "${scanTotal.formatWithDots()} canciones...",
+                text = "Escaneando ${scanProgress.formatWithDots()} de ${scanTotal.formatWithDots()} canciones...",
                 color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.bodySmall, // Reducido de bodyMedium a bodySmall
+                maxLines = 1, // Fuerza a que SIEMPRE sea 1 línea
+                overflow = TextOverflow.Ellipsis, // Si no cabe, muestra "..."
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Contexto: explica por qué el escaneo tarda un poco más
             Text(
                 text = "Extrayendo carátulas y metadatos...",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -723,7 +725,6 @@ private fun ScanProgressContent(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Barra de progreso lineal delgada (4 dp) en color Primary
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier
@@ -736,7 +737,6 @@ private fun ScanProgressContent(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Porcentaje procesado
             Text(
                 text = "${(progress * 100).toInt()}%",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -22,10 +22,13 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // Desactivamos la optimización agresiva que rompe la app
+            // optimization {
+            //     enable = false
+            //     packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            // }
         }
     }
     compileOptions {

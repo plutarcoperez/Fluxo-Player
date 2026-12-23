@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
@@ -130,6 +131,7 @@ fun PlayerScreen(
     onNavigateToPlaylist: (Long) -> Unit,
     onNavigateToTagEditor: (Long, String) -> Unit = { _, _ -> },
     onNavigateToEqualizer: () -> Unit,
+    onNavigateToLyrics: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -305,6 +307,18 @@ fun PlayerScreen(
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
+
+                // Letra de la canción actual (local .lrc/metadatos o LRCLIB)
+                if (currentTrack != null) {
+                    IconButton(onClick = onNavigateToLyrics) {
+                        Icon(
+                            imageVector = Icons.Default.Lyrics,
+                            contentDescription = "Ver letra",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
 
                 // Corazón de favorito de la canción actual (barra superior, junto al timer)
                 IconButton(onClick = viewModel::toggleCurrentTrackFavorite) {

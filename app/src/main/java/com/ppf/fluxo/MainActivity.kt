@@ -45,6 +45,7 @@ import com.ppf.fluxo.data.local.FluxoDatabase
 import com.ppf.fluxo.data.preferences.FlowPreferences
 import com.ppf.fluxo.data.repository.FlowRepository
 import com.ppf.fluxo.data.repository.FlowRepositoryImpl
+import com.ppf.fluxo.data.repository.LyricsRepository
 import com.ppf.fluxo.data.repository.MusicRepository
 import com.ppf.fluxo.data.repository.MusicRepositoryImpl
 import com.ppf.fluxo.data.repository.PlaylistImportRepository
@@ -71,6 +72,9 @@ import com.ppf.fluxo.ui.library.LIBRARY_VIEW_SONGS
 import com.ppf.fluxo.ui.library.LibraryScreen
 import com.ppf.fluxo.ui.library.LibraryViewModel
 import com.ppf.fluxo.ui.library.LibraryViewModelFactory
+import com.ppf.fluxo.ui.lyrics.LyricsScreen
+import com.ppf.fluxo.ui.lyrics.LyricsViewModel
+import com.ppf.fluxo.ui.lyrics.LyricsViewModelFactory
 import com.ppf.fluxo.ui.player.PlaybackOrigin
 import com.ppf.fluxo.ui.player.PlayerScreen
 import com.ppf.fluxo.ui.player.PlayerViewModel
@@ -90,6 +94,7 @@ import com.ppf.fluxo.ui.tags.TagEditorViewModel
 import com.ppf.fluxo.ui.tags.TagEditorViewModelFactory
 import com.ppf.fluxo.ui.theme.FluxoTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -116,6 +121,16 @@ class MainActivity : ComponentActivity() {
     // Repositorio aislado de etiquetas (JAudiotagger + MediaScanner): no depende de la reproducción
     private val tagRepository: TagRepository by lazy {
         TagRepository(applicationContext)
+    }
+
+    // Repositorio de letras (archivo .lrc, letras embebidas y LRCLIB online)
+    private val lyricsRepository: LyricsRepository by lazy {
+        LyricsRepository(applicationContext)
+    }
+
+    // Fábrica manual del ViewModel de letras (el proyecto no usa Hilt)
+    private val lyricsViewModelFactory: LyricsViewModelFactory by lazy {
+        LyricsViewModelFactory(lyricsRepository)
     }
 
     // Fábrica manual del ViewModel del editor (contexto + etiquetas + DAO de Room)
@@ -277,7 +292,8 @@ class MainActivity : ComponentActivity() {
                         // El mini reproductor se oculta en el reproductor completo, la cola y el editor
                         if (currentScreen != SCREEN_PLAYER &&
                             currentScreen != SCREEN_QUEUE &&
-                            currentScreen != SCREEN_TAG_EDITOR
+                            currentScreen != SCREEN_TAG_EDITOR &&
+                            currentScreen != SCREEN_LYRICS
                         ) {
                             MiniPlayer(
                                 playerViewModel = playerViewModel,
@@ -327,8 +343,49 @@ class MainActivity : ComponentActivity() {
                             tagEditorSession++
                             currentScreen = SCREEN_TAG_EDITOR
                         },
-                        onNavigateToEqualizer = { currentScreen = SCREEN_EQUALIZER }
+                        onNavigateToEqualizer = { currentScreen = SCREEN_EQUALIZER },
+                        onNavigateToLyrics = { currentScreen = SCREEN_LYRICS }
                     )
+
+                    SCREEN_LYRICS -> {
+                        val lyricsTrack = currentTrack
+                        if (lyricsTrack == null) {
+                            // Sin canción activa (p. ej. estado restaurado): vuelve al reproductor
+                            LaunchedEffect(Unit) { currentScreen = SCREEN_PLAYER }
+                        } else {
+                            val lyricsViewModel: LyricsViewModel = viewModel(
+                                key = "lyrics_${lyricsTrack.id}_${lyricsTrack.path}",
+                                factory = lyricsViewModelFactory
+                            )
+                            val isPlaying by playerViewModel.isPlaying.collectAsState()
+                            val lyricsPosition by playerViewModel.currentPosition.collectAsState()
+
+                            // Cargar letra al entrar o si cambia la pista (local primero, LRCLIB después)
+                            LaunchedEffect(lyricsTrack.id, lyricsTrack.path) {
+                                lyricsViewModel.loadLyrics(
+                                    filePath = lyricsTrack.path,
+                                    title = lyricsTrack.title,
+                                    artist = lyricsTrack.artist
+                                )
+                            }
+
+                            // Mantener la posición actualizada para resaltar letras sincronizadas
+                            LaunchedEffect(isPlaying, lyricsTrack.id) {
+                                if (isPlaying) {
+                                    while (true) {
+                                        playerViewModel.refreshPosition()
+                                        delay(250L)
+                                    }
+                                }
+                            }
+
+                            LyricsScreen(
+                                viewModel = lyricsViewModel,
+                                onBack = { currentScreen = SCREEN_PLAYER },
+                                currentPositionMs = lyricsPosition
+                            )
+                        }
+                    }
 
                     SCREEN_TAG_EDITOR -> {
                         val trackId = tagEditorTrackId
@@ -488,7 +545,8 @@ class MainActivity : ComponentActivity() {
                 if (!isMiniPlayerVisible && currentTrack != null &&
                     currentScreen != SCREEN_PLAYER &&
                     currentScreen != SCREEN_QUEUE &&
-                    currentScreen != SCREEN_TAG_EDITOR
+                    currentScreen != SCREEN_TAG_EDITOR &&
+                    currentScreen != SCREEN_LYRICS
                 ) {
                     FloatingActionButton(
                         onClick = { playerViewModel.showMiniPlayer() },
@@ -705,6 +763,7 @@ class MainActivity : ComponentActivity() {
         const val SCREEN_LIBRARY = "library"
         const val SCREEN_PLAYER = "player"
         const val SCREEN_TAG_EDITOR = "tagEditor"
+        const val SCREEN_LYRICS = "lyrics"
         const val SCREEN_QUEUE = "queue"
         const val SCREEN_EQUALIZER = "equalizer"
         const val SCREEN_FAVORITES = "favorites"
